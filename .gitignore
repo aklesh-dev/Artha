@@ -1,0 +1,86 @@
+# ==========================================
+# 🔐 Environment & Secrets
+# ==========================================
+.env
+.env.*
+!.env.example
+*.secret
+*.pem
+*.key
+*.crt
+*.p12
+
+# ==========================================
+# 🐹 Go / Backend
+# ==========================================
+backend/bin/
+backend/vendor/
+backend/*.exe
+backend/*.exe~
+backend/*.dll
+backend/*.so
+backend/*.dylib
+backend/coverage.out
+backend/*.test
+backend/*.prof
+backend/*.pid
+
+# ==========================================
+# ⚛️ Frontend (React / React Native / Node)
+# ==========================================
+frontend/node_modules/
+frontend/.next/
+frontend/build/
+frontend/dist/
+frontend/.expo/
+frontend/android/app/build/
+frontend/ios/build/
+frontend/npm-debug.log*
+frontend/yarn-debug.log*
+frontend/yarn-error.log*
+frontend/.env.*
+frontend/!.env.example
+
+# ==========================================
+# 💻 IDE & Editor Files
+# ==========================================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.project
+.settings/
+*.sublime-workspace
+*.sublime-project
+
+# ==========================================
+# 🍎 OS & System Files
+# ==========================================
+.DS_Store
+.DS_Store?
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.AppleDouble
+.LSOverride
+
+# ==========================================
+# 📦 Build & Cache Artifacts
+# ==========================================
+*.tmp
+*.bak
+*.cache
+*.log
+*.pid
+*.seed
+*.pid.lock
+
+# ==========================================
+# 🗄️ Database & Local Dev
+# ==========================================
+*.db
+*.sqlite
+*.sqlite3
+data/
+dump/
