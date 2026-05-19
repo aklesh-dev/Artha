@@ -21,7 +21,11 @@ func NewCaseHandler(svc *service.CaseService) *CaseHandler {
 func (h *CaseHandler) Create(c *gin.Context) {
 	var req dto.CreateCaseRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.Error(&middleware.AppError{Code: http.StatusBadRequest, Message: "Validation failed", Details: err.Error()})
+		c.Error(&middleware.AppError{
+			Code:    http.StatusBadRequest,
+			Message: "Validation failed",
+			Details: err.Error(),
+		})
 		return
 	}
 
