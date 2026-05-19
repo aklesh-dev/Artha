@@ -12,7 +12,7 @@ type pgxDocRepo struct {
 	pool *pgxpool.Pool
 }
 
-func NewPGXDocRepo(pool *pgxpool.Pool) domain.DocumentRepository {
+func NewPgxDocRepo(pool *pgxpool.Pool) domain.DocumentRepository {
 	return &pgxDocRepo{pool: pool}
 }
 
