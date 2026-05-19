@@ -1,7 +1,12 @@
 package main
 
 import (
+	"context"
 	"log/slog"
+	"net/http"
+	"os"
+	"strings"
+	"time"
 
 	"github.com/aklesh-dev/artha/internal/config"
 	"github.com/aklesh-dev/artha/internal/database"
@@ -11,6 +16,7 @@ import (
 	"github.com/aklesh-dev/artha/internal/logger"
 	"github.com/aklesh-dev/artha/internal/middleware"
 	"github.com/aklesh-dev/artha/internal/pkg/validator"
+	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 )
 
@@ -50,6 +56,33 @@ func main() {
 	} else {
 		r.SetTrustedProxies([]string{"127.0.0.1", "::1"})
 	}
+
+	configCors := cors.DefaultConfig()
+	configCors.AllowOrigins = []string{"http://localhost:3000"}
+	if cfg.AppEnv == "production" {
+		allowedOrigins := os.Getenv("ALLOWED_ORIGINS")
+		if allowedOrigins != "" {
+			configCors.AllowOrigins = strings.Split(allowedOrigins, ",")
+		} else {
+			log.Warn("ALLOWED_ORIGINS not set, defaulting to http://localhost:3000")
+		}
+	}
+	configCors.AllowCredentials = true
+	configCors.AllowMethods = []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"}
+	configCors.AllowHeaders = []string{"Origin", "Content-Type", "Accept", "Authorization"}
+	r.Use(cors.New(configCors))
+
+	r.GET("/health/ready", func(c *gin.Context) {
+		ctx, cancel := context.WithTimeout(c.Request.Context(), 2*time.Second)
+		defer cancel()
+
+		if err := pool.Ping(ctx); err != nil {
+			c.JSON(http.StatusServiceUnavailable, gin.H{"status": "unhealthy", "error": err.Error()})
+			return
+		}
+
+		c.JSON(http.StatusOK, gin.H{"status": "ready"})
+	})
 
 	v1 := r.Group("/api/v1")
 	{

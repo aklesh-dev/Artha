@@ -13,8 +13,12 @@ func NewPostgresPool(cfg config.DBConfig) (*pgxpool.Pool, error) {
 	if err != nil {
 		return nil, fmt.Errorf("failed to parse database config: %w", err)
 	}
-	poolConfig.MaxConns = cfg.MaxConns
-	poolConfig.MinConns = cfg.MinConns
+	if cfg.MaxConns > 0 {
+		poolConfig.MaxConns = cfg.MaxConns
+	}
+	if cfg.MinConns > 0 {
+		poolConfig.MinConns = cfg.MinConns
+	}
 
-	return pgxpool.New(context.Background(), cfg.DatabaseURL)
+	return pgxpool.NewWithConfig(context.Background(), poolConfig)
 }

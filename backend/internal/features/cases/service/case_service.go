@@ -17,6 +17,7 @@ func NewCaseService(repo domain.CaseRepository) *CaseService {
 }
 
 func (s *CaseService) Create(ctx context.Context, req dto.CreateCaseRequest) (*domain.Case, error) {
+	// TODO: Check for existing case with same kitta_number if needed
 	c := &domain.Case{
 		ID:          uuid.New().String(),
 		BankName:    req.BankName,

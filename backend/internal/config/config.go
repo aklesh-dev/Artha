@@ -1,6 +1,7 @@
 package config
 
 import (
+	"fmt"
 	"os"
 	"strconv"
 
@@ -22,7 +23,11 @@ type DBConfig struct {
 }
 
 func Load() (*Config, error) {
-	_ = godotenv.Load()
+	if _, err := os.Stat(".env"); err == nil {
+		if err := godotenv.Load(); err != nil {
+			return nil, fmt.Errorf("failed to load .env: %w", err)
+		}
+	}
 
 	appEnv := getEnv("APP_ENV", "development")
 	ginMode := gin.DebugMode
@@ -30,8 +35,18 @@ func Load() (*Config, error) {
 		ginMode = gin.ReleaseMode
 	}
 
-	max, _ := strconv.ParseInt(os.Getenv("DB_MAX_CONNS"), 10, 32)
-	min, _ := strconv.ParseInt(os.Getenv("DB_MIN_CONNS"), 10, 32)
+	maxConns := int32(25) // sensible default
+	if maxStr := os.Getenv("DB_MAX_CONNS"); maxStr != "" {
+		if max, err := strconv.ParseInt(maxStr, 10, 32); err == nil && max > 0 {
+			maxConns = int32(max)
+		}
+	}
+	minConns := int32(5) // sensible default
+	if minStr := os.Getenv("DB_MIN_CONNS"); minStr != "" {
+		if min, err := strconv.ParseInt(minStr, 10, 32); err == nil && min > 0 {
+			minConns = int32(min)
+		}
+	}
 
 	return &Config{
 		AppEnv:   appEnv,
@@ -41,8 +56,8 @@ func Load() (*Config, error) {
 
 		DB: DBConfig{
 			DatabaseURL: os.Getenv("DBURL"),
-			MaxConns:    int32(max),
-			MinConns:    int32(min),
+			MaxConns:    maxConns,
+			MinConns:    minConns,
 		},
 	}, nil
 
