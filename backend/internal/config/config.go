@@ -10,16 +10,24 @@ import (
 )
 
 type Config struct {
-	AppEnv   string
-	GinMode  string
-	AppPort  string
-	DB       DBConfig
-	LogLevel string
+	AppEnv     string
+	GinMode    string
+	AppPort    string
+	DB         DBConfig
+	LogLevel   string
+	Cloudinary CloudinaryConfig
 }
 
 type DBConfig struct {
 	DatabaseURL        string
 	MaxConns, MinConns int32
+}
+
+type CloudinaryConfig struct {
+	CloudName    string
+	APIKey       string
+	APISecret    string
+	UploadPreset string
 }
 
 func Load() (*Config, error) {
@@ -58,6 +66,13 @@ func Load() (*Config, error) {
 			DatabaseURL: os.Getenv("DBURL"),
 			MaxConns:    maxConns,
 			MinConns:    minConns,
+		},
+
+		Cloudinary: CloudinaryConfig{
+			CloudName:    getEnv("CLOUDINARY_CLOUD_NAME", ""),
+			APIKey:       getEnv("CLOUDINARY_API_KEY", ""),
+			APISecret:    getEnv("CLOUDINARY_API_SECRET", ""),
+			UploadPreset: getEnv("CLOUDINARY_UPLOAD_PRESET", ""),
 		},
 	}, nil
 

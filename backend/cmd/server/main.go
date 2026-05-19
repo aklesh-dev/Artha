@@ -13,11 +13,16 @@ import (
 	"github.com/aklesh-dev/artha/internal/features/cases/handler"
 	"github.com/aklesh-dev/artha/internal/features/cases/repository"
 	"github.com/aklesh-dev/artha/internal/features/cases/service"
+
 	"github.com/aklesh-dev/artha/internal/logger"
 	"github.com/aklesh-dev/artha/internal/middleware"
 	"github.com/aklesh-dev/artha/internal/pkg/validator"
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
+
+	"github.com/aklesh-dev/artha/internal/features/documents/handler"
+	"github.com/aklesh-dev/artha/internal/features/documents/repository"
+	"github.com/aklesh-dev/artha/internal/features/documents/service"
 )
 
 func main() {
@@ -30,6 +35,7 @@ func main() {
 	// 🔹 MUST be called before any route binding happens
 	validator.Init() // ← This registers our custom "regex" validator
 
+	// 🔹 Connect to DB
 	pool, err := database.NewPostgresPool(cfg.DB)
 	if err != nil {
 		log.Error("DB connection failed", slog.String("error", err.Error()))
@@ -37,10 +43,16 @@ func main() {
 	}
 	defer pool.Close()
 
+	// 🔹 Initialize repositories, services, and handlers
 	caseRepo := repository.NewPgxCaseRepo(pool)
 	casesvc := service.NewCaseService(caseRepo)
 	caseHdl := handler.NewCaseHandler(casesvc)
 
+	docRepo := repository.NewPGXDocRepo(pool)
+	docSvc := service.NewDocumentService(docRepo, cfg.Cloudinary)
+	docHdl := handler.NewDocumentHandler(docSvc)
+
+	// 🔹 Initialize Gin router with custom error handling and logging
 	r := gin.New()
 	r.Use(gin.Recovery(), middleware.ErrorHandler())
 
@@ -91,6 +103,10 @@ func main() {
 		cases.POST("", caseHdl.Create)
 		cases.GET("/:id", caseHdl.GetByID)
 	}
+
+	documents := v1.Group("/cases/:case_id/documents")
+	documents.POST("/sign", docHdl.GetUploadSign)
+	documents.POST("/confirm", docHdl.ConfirmUpload)
 
 	addr := ":" + cfg.AppPort
 	log.Info("Starting server",
