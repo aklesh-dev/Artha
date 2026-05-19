@@ -27,7 +27,8 @@ func main() {
 	}
 
 	log := logger.New(cfg.LogLevel)
-	validator.Init()
+	// 🔹 MUST be called before any route binding happens
+	validator.Init() // ← This registers our custom "regex" validator
 
 	pool, err := database.NewPostgresPool(cfg.DB)
 	if err != nil {
