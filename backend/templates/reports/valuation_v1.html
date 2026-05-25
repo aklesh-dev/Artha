@@ -1,0 +1,73 @@
+{{define "content"}}
+<div class="header">
+  <img
+    src="https://res.cloudinary.com/your-cloud/image/upload/w_200/company-logo.png"
+    class="logo"
+    alt="Company Logo"
+  />
+  <h1>Engineering Valuation Report</h1>
+  <p>
+    <strong>Case ID:</strong> {{.CaseID}} |
+    <strong>Date:</strong> {{.ReportDate}}
+  </p>
+</div>
+
+<div class="section">
+  <h2>Property Details</h2>
+  <p><strong>Bank:</strong> {{.BankName}}, {{.Branch}}</p>
+  <p><strong>Client:</strong> {{.ClientName}}</p>
+  <p><strong>Kitta Number:</strong> {{.KittaNumber}}</p>
+  <p><strong>Land Area:</strong> {{.LandBreakdown}}</p>
+</div>
+
+<div class="section">
+  <h2>Valuation Summary</h2>
+  <table class="valuation-table">
+    <tr>
+      <th>Description</th>
+      <th>Amount (NPR)</th>
+    </tr>
+    <tr>
+      <td>Government Valuation</td>
+      <td>{{printf "%.2f" .GovernmentValuation}}</td>
+    </tr>
+    <tr>
+      <td>Commercial Valuation</td>
+      <td>{{printf "%.2f" .CommercialValuation}}</td>
+    </tr>
+    <tr class="total-row">
+      <td>Fair Market Value (FMV)</td>
+      <td>{{printf "%.2f" .FairMarketValue}}</td>
+    </tr>
+    <tr>
+      <td>Distress Value ({{printf "%.0f" .DistressPercentage}}%)</td>
+      <td>{{.DVFormatted}}</td>
+    </tr>
+  </table>
+</div>
+
+<div class="section">
+  <h2>Supporting Documents</h2>
+  {{if .PatraURL}}
+  <p>📄 Bank Instruction Letter (Patra): <a href="{{.PatraURL}}">View</a></p>
+  {{end}} {{if .LalpurjaURL}}
+  <p>🗂️ Land Certificate (Lalpurja): <a href="{{.LalpurjaURL}}">View</a></p>
+  {{end}}
+</div>
+
+<div class="disclaimer">
+  <strong>NRB Compliance Notice:</strong> {{.NRBDisclaimer}}
+</div>
+
+<div class="footer">
+  <p>
+    <strong>Prepared by:</strong> {{.EngineerName}}, License
+    #{{.EngineerLicense}}
+  </p>
+  <p><strong>Validity:</strong> {{.ValidityPeriod}}</p>
+  <p style="margin-top: 2rem; border-top: 1px solid #333; padding-top: 0.5rem">
+    _________________________<br />
+    Authorized Signature & Company Seal
+  </p>
+</div>
+{{end}}

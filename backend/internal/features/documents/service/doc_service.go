@@ -2,50 +2,40 @@ package service
 
 import (
 	"context"
-	"crypto/hmac"
-	"crypto/sha1"
-	"encoding/base64"
 	"fmt"
-	"net/url"
-	"strconv"
 	"time"
 
-	"github.com/aklesh-dev/artha/internal/config"
 	"github.com/aklesh-dev/artha/internal/features/documents/domain"
 	"github.com/aklesh-dev/artha/internal/features/documents/dto"
+	"github.com/aklesh-dev/artha/internal/pkg/cloudinary"
 )
 
 type DocumentService struct {
 	repo   domain.DocumentRepository
-	config config.CloudinaryConfig
+	cldSvc *cloudinary.Service
 }
 
-func NewDocumentService(repo domain.DocumentRepository, cfg config.CloudinaryConfig) *DocumentService {
-	return &DocumentService{repo: repo, config: cfg}
+func NewDocumentService(repo domain.DocumentRepository, cld *cloudinary.Service) *DocumentService {
+	return &DocumentService{repo: repo, cldSvc: cld}
 }
 
 // GenerateUploadSignature creates HMAC-SHA1 signature for direct Cloudinary upload
 func (s *DocumentService) GenerateUploadSignature(caseID string) (*dto.UploadSignResponse, error) {
-	publicID := fmt.Sprintf("artha/%s/%d", caseID, time.Now().Unix())
-	timestamp := time.Now().Unix()
+	publicID := fmt.Sprintf("artha/%s/%d", caseID, "image", time.Now().Unix())
 
-	// 1️⃣ Build parameters exactly as Cloudinary expects them
-	params := url.Values{}
-	params.Add("public_id", publicID)
-	params.Add("timestamp", strconv.FormatInt(timestamp, 10))
-	params.Add("upload_preset", s.config.UploadPreset) // Must match Cloudinary preset
-
-	// 2️⃣ Create HMAC-SHA1 signature
-	mac := hmac.New(sha1.New, []byte(s.config.APISecret))
-	mac.Write([]byte(params.Encode()))
-	signature := base64.StdEncoding.EncodeToString(mac.Sum(nil))
+	// 🔹 Delegate HMAC logic to shared cloudinary.Service
+	// APISecret is NEVER exposed — encapsulated inside cldSvc
+	params, err := s.cldSvc.GenerateUploadSignatureParams(publicID, "image", "")
+	if err != nil {
+		return nil, fmt.Errorf("failed to generate signature: %w", err)
+	}
 
 	return &dto.UploadSignResponse{
-		UploadURL:    fmt.Sprintf("https://api.cloudinary.com/v1_1/%s/image/upload", s.config.CloudName),
-		PublicID:     publicID,
-		Timestamp:    timestamp,
-		Signature:    signature,
-		UploadPreset: s.config.UploadPreset,
+		UploadURL:    params["upload_url"],
+		PublicID:     params["public_id"],
+		Signature:    params["signature"],
+		Timestamp:    params["timestamp"], // string, not int64
+		UploadPreset: params["upload_preset"],
 	}, nil
 }
 
