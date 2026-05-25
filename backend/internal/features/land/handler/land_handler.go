@@ -19,7 +19,7 @@ func NewLandHandler(svc *service.LandService) *LandHandler {
 }
 
 func (h *LandHandler) CreateAssessment(c *gin.Context) {
-	caseID := c.Param("case_id")
+	caseID := c.Param("id")
 
 	var req dto.CreateLandRequest
 	if err := c.ShouldBindJSON(&req); err != nil {

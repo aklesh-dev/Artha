@@ -1,7 +1,9 @@
 package server
 
 import (
+	"fmt"
 	"net/http"
+	"path/filepath"
 
 	"github.com/aklesh-dev/artha/internal/config"
 	casesHandler "github.com/aklesh-dev/artha/internal/features/cases/handler"
@@ -15,7 +17,13 @@ import (
 	landHandler "github.com/aklesh-dev/artha/internal/features/land/handler"
 	landRepo "github.com/aklesh-dev/artha/internal/features/land/repository"
 	landSvc "github.com/aklesh-dev/artha/internal/features/land/service"
+
+	reportsHandler "github.com/aklesh-dev/artha/internal/features/reports/handler"
+	reportsRepo "github.com/aklesh-dev/artha/internal/features/reports/repository"
+	reportsSvc "github.com/aklesh-dev/artha/internal/features/reports/service"
+
 	"github.com/aklesh-dev/artha/internal/middleware"
+	"github.com/aklesh-dev/artha/internal/pkg/cloudinary"
 	"github.com/aklesh-dev/artha/internal/pkg/validator"
 
 	"github.com/gin-gonic/gin"
@@ -25,6 +33,13 @@ import (
 func setupRouter(cfg *config.Config, db *pgxpool.Pool) *gin.Engine {
 	validator.Init()
 	gin.SetMode(cfg.GinMode)
+
+	// 🔹 Initialize shared Cloudinary service ONCE
+	cldSvc, err := cloudinary.NewService(cfg.Cloudinary)
+	if err != nil {
+		// In production: use proper logger
+		panic(fmt.Sprintf("Failed to initialize Cloudinary: %v", err))
+	}
 
 	router := gin.New()
 	router.Use(gin.Recovery(), middleware.ErrorHandler())
@@ -39,7 +54,7 @@ func setupRouter(cfg *config.Config, db *pgxpool.Pool) *gin.Engine {
 	caseHdl := casesHandler.NewCaseHandler(caseSvc)
 
 	docRepo := docsRepository.NewPgxDocRepo(db)
-	docSvc := docsService.NewDocumentService(docRepo, cfg.Cloudinary)
+	docSvc := docsService.NewDocumentService(docRepo, cldSvc) // ✅ Pass shared Cloudinary service
 	docHdl := docsHandler.NewDocumentHandler(docSvc)
 
 	// 🔹 Land Feature Wiring
@@ -51,6 +66,15 @@ func setupRouter(cfg *config.Config, db *pgxpool.Pool) *gin.Engine {
 		DistressPercentage:    80.0,
 	})
 	landHdl := landHandler.NewLandHandler(landSvc)
+
+	absTempDir, _ := filepath.Abs("./tmp/reports")
+
+	// 🔹 Reports Feature Wiring
+	templateCache := reportsSvc.NewTemplateCache("./templates/reports")
+	renderer := reportsSvc.NewPDFRenderer(templateCache, absTempDir)
+	reportRepo := reportsRepo.NewPgxReportRepo(db)
+	reportSvc := reportsSvc.NewReportService(reportRepo, renderer, cldSvc) // ✅ cldSvc from pkg/cloudinary
+	reportHdl := reportsHandler.NewReportHandler(reportSvc)
 
 	// 🔹 Route Definitions
 	router.GET("/health/ready", func(c *gin.Context) {
@@ -67,12 +91,16 @@ func setupRouter(cfg *config.Config, db *pgxpool.Pool) *gin.Engine {
 		cases.POST("", caseHdl.Create)
 		cases.GET("/:id", caseHdl.GetByID)
 
-		docs := v1.Group("/cases/:case_id/documents")
+		docs := v1.Group("/cases/:id/documents")
 		docs.POST("/sign", docHdl.GetUploadSign)
 		docs.POST("/confirm", docHdl.ConfirmUpload)
 
-		land := v1.Group("/cases/:case_id/land")
+		land := v1.Group("/cases/:id/land")
 		land.POST("", landHdl.CreateAssessment)
+
+		reports := v1.Group("/cases/:id/reports")
+		reports.POST("/generate", reportHdl.Generate)
+		reports.GET("/:report_id/download", reportHdl.Download)
 
 	}
 

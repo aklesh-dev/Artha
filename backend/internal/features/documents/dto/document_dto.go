@@ -14,6 +14,6 @@ type UploadSignResponse struct {
 	UploadURL    string `json:"upload_url"`
 	PublicID     string `json:"public_id"`
 	Signature    string `json:"signature"`
-	Timestamp    int64  `json:"timestamp"`
+	Timestamp    string `json:"timestamp"`
 	UploadPreset string `json:"upload_preset"`
 }

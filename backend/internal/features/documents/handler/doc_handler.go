@@ -19,7 +19,7 @@ func NewDocumentHandler(svc *service.DocumentService) *DocumentHandler {
 }
 
 func (h *DocumentHandler) GetUploadSign(c *gin.Context) {
-	caseID := c.Param("case_id")
+	caseID := c.Param("id")
 
 	sign, err := h.svc.GenerateUploadSignature(caseID)
 	if err != nil {
