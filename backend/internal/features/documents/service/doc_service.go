@@ -21,7 +21,7 @@ func NewDocumentService(repo domain.DocumentRepository, cld *cloudinary.Service)
 
 // GenerateUploadSignature creates HMAC-SHA1 signature for direct Cloudinary upload
 func (s *DocumentService) GenerateUploadSignature(caseID string) (*dto.UploadSignResponse, error) {
-	publicID := fmt.Sprintf("artha/%s/%d", caseID, "image", time.Now().Unix())
+	publicID := fmt.Sprintf("artha/%s/%s/%d", caseID, "image", time.Now().Unix())
 
 	// 🔹 Delegate HMAC logic to shared cloudinary.Service
 	// APISecret is NEVER exposed — encapsulated inside cldSvc
