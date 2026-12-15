@@ -22,7 +22,7 @@ func (r *pgxDocRepo) Create(ctx context.Context, doc *domain.Document) error {
 		doc.ID = uuid.New().String()
 	}
 
-	query := `
+	const query = `
 		INSERT INTO documents (id, case_id, document_type, public_id, secure_url, format, bytes, created_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())
 	`
@@ -34,7 +34,7 @@ func (r *pgxDocRepo) Create(ctx context.Context, doc *domain.Document) error {
 }
 
 func (r *pgxDocRepo) GetByCaseID(ctx context.Context, caseID string) ([]domain.Document, error) {
-	query := `SELECT id, case_id, document_type, public_id, secure_url, format, bytes, created_at FROM documents WHERE case_id = $1`
+	const query = `SELECT id, case_id, document_type, public_id, secure_url, format, bytes, created_at FROM documents WHERE case_id = $1`
 
 	rows, err := r.pool.Query(ctx, query, caseID)
 	if err != nil {

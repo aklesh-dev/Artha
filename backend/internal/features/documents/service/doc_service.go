@@ -23,8 +23,8 @@ func NewDocumentService(repo domain.DocumentRepository, cld *cloudinary.Service)
 func (s *DocumentService) GenerateUploadSignature(caseID string) (*dto.UploadSignResponse, error) {
 	publicID := fmt.Sprintf("artha/%s/%s/%d", caseID, "image", time.Now().Unix())
 
-	// 🔹 Delegate HMAC logic to shared cloudinary.Service
-	// APISecret is NEVER exposed — encapsulated inside cldSvc
+	// Delegate HMAC logic to the shared cloudinary.Service; the API secret
+	// stays encapsulated inside it.
 	params, err := s.cldSvc.GenerateUploadSignatureParams(publicID, "image", "")
 	if err != nil {
 		return nil, fmt.Errorf("failed to generate signature: %w", err)

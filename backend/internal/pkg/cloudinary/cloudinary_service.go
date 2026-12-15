@@ -1,4 +1,3 @@
-// internal/pkg/cloudinary/service.go
 package cloudinary
 
 import (
@@ -20,8 +19,8 @@ import (
 // boolPtr converts bool to *bool for SDK params
 func boolPtr(b bool) *bool { return &b }
 
-// Service encapsulates Cloudinary SDK + config
-// 🔒 APISecret is NEVER exposed outside this package
+// Service encapsulates the Cloudinary SDK and configuration.
+// The API secret is never exposed outside this package.
 type Service struct {
 	api *cloudinary.Cloudinary
 	cfg config.CloudinaryConfig
@@ -79,7 +78,7 @@ func (s *Service) UploadRaw(ctx context.Context, data []byte, publicID, resource
 }
 
 // GenerateUploadSignatureParams returns ALL params needed for direct browser upload
-// ✅ Single method, encapsulated HMAC logic, APISecret never exposed
+// The HMAC logic is encapsulated here so the API secret never leaks.
 func (s *Service) GenerateUploadSignatureParams(publicID, resourceType, uploadPreset string) (map[string]string, error) {
 	if s.cfg.APISecret == "" {
 		return nil, fmt.Errorf("APISecret not configured in CloudinaryConfig")

@@ -16,7 +16,7 @@ func NewPgxLandRepo(pool *pgxpool.Pool) domain.LandRepository {
 }
 
 func (r *pgxLandRepo) Create(ctx context.Context, assessment *domain.LandAssessment) error {
-	query := `
+	const query = `
 		INSERT INTO land_assessments (
 			id, case_id, measurement_system, raw_units, total_sqft, 
 			conversion_factor, government_valuation, commercial_valuation,
@@ -44,7 +44,7 @@ func (r *pgxLandRepo) Create(ctx context.Context, assessment *domain.LandAssessm
 }
 
 func (r *pgxLandRepo) GetByCaseID(ctx context.Context, caseID string) (*domain.LandAssessment, error) {
-	query := `SELECT id, case_id, measurement_system, raw_units, total_sqft, 
+	const query = `SELECT id, case_id, measurement_system, raw_units, total_sqft, 
 		conversion_factor, government_valuation, commercial_valuation,
 		fair_market_value, distress_value, valuation_rules_version, 
 		district_code, created_at, updated_at 

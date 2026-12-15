@@ -18,30 +18,24 @@ func NewLandHandler(svc *service.LandService) *LandHandler {
 	return &LandHandler{svc: svc}
 }
 
+// CreateAssessment handles POST /api/v1/cases/:id/land.
 func (h *LandHandler) CreateAssessment(c *gin.Context) {
 	caseID := c.Param("id")
 
 	var req dto.CreateLandRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.Error(&middleware.AppError{Code: http.StatusBadRequest, Message: "Invalid land data", Details: err.Error()})
+		c.Error(middleware.NewAppErrorWithDetails(http.StatusBadRequest, "Invalid land data", err.Error()))
 		return
 	}
 
 	assessment, err := h.svc.CreateAssessment(c.Request.Context(), caseID, req)
 	if err != nil {
-		c.Error(&middleware.AppError{Code: http.StatusInternalServerError, Message: "Failed to calculate valuation"})
+		c.Error(middleware.NewAppError(http.StatusInternalServerError, "Failed to calculate valuation"))
 		return
 	}
 
-	resp := dto.CalculateValuationResponse{
-		TotalSqFt:           assessment.TotalSqFt,
-		ConversionFactor:    assessment.ConversionFactor,
-		GovernmentValuation: *assessment.GovernmentValuation,
-		CommercialValuation: *assessment.CommercialValuation,
-		FairMarketValue:     *assessment.FairMarketValue,
-		DistressValue:       *assessment.DistressValue,
-		Breakdown:           service.FormatBreakdown(assessment.MeasurementSystem, assessment.RawUnits, assessment.TotalSqFt),
-	}
+	breakdown := service.FormatBreakdown(assessment.MeasurementSystem, assessment.RawUnits, assessment.TotalSqFt)
+	resp := dto.NewValuationResponse(assessment, breakdown)
 
 	response.Success(c, http.StatusCreated, "Land valuation calculated", resp, nil)
 }

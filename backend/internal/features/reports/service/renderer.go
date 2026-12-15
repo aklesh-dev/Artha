@@ -17,13 +17,15 @@ type PDFRenderer struct {
 }
 
 func NewPDFRenderer(cache *TemplateCache, tempDir string) *PDFRenderer {
-	os.MkdirAll(tempDir, 0755)
+	// Best-effort: if the directory cannot be created, the later file write
+	// will surface a descriptive error.
+	_ = os.MkdirAll(tempDir, 0o755)
 	return &PDFRenderer{templateCache: cache, tempDir: tempDir}
 }
 
 // Render generates PDF bytes from template name + data
 func (r *PDFRenderer) Render(ctx context.Context, templateName, templateVersion string, data interface{}) ([]byte, error) {
-	// 1️⃣ Load & execute template → HTML
+	// Load and execute the template into HTML.
 	tpl, err := r.templateCache.Load(templateName, templateVersion)
 	if err != nil {
 		return nil, fmt.Errorf("template load failed: %w", err)
@@ -34,52 +36,44 @@ func (r *PDFRenderer) Render(ctx context.Context, templateName, templateVersion 
 		return nil, fmt.Errorf("template execution failed: %w", err)
 	}
 
-	// 2️⃣ Write to temp file (chromedp requires file:// URL for reliable rendering)
+	// Write to a temp file (chromedp requires a file:// URL for reliable rendering).
 	tmpFile := filepath.Join(r.tempDir, fmt.Sprintf("report_%s.html", templateName))
-	if err := os.WriteFile(tmpFile, htmlBuf.Bytes(), 0644); err != nil {
+	if err := os.WriteFile(tmpFile, htmlBuf.Bytes(), 0o644); err != nil {
 		return nil, fmt.Errorf("temp file write failed: %w", err)
 	}
 	defer os.Remove(tmpFile) // Cleanup after use
 
-	// 3️⃣ Launch headless Chrome & print to PDF
+	// Launch headless Chrome and print to PDF.
 	var pdfBytes []byte
 	allocCtx, cancel := chromedp.NewContext(ctx)
 	defer cancel()
 
-	// filepath.ToSlash() converts \ to / for URL compatibility
+	// filepath.ToSlash converts \ to / for URL compatibility
 	fileURL := "file:///" + filepath.ToSlash(tmpFile)
-
-	// Optional safety check: ensure file exists before navigating
-	if _, err := os.Stat(tmpFile); os.IsNotExist(err) {
-		return nil, fmt.Errorf("template file not found at %s", tmpFile)
-	}
 
 	err = chromedp.Run(allocCtx,
 		// Navigate to the local HTML file
 		chromedp.Navigate(fileURL),
 
-		// Wait for DOM to be ready & fonts/images to load
-		chromedp.ActionFunc(func(ctx context.Context) error {
-			return chromedp.WaitReady("body", chromedp.ByQuery).Do(ctx)
-		}),
+		// Wait for the DOM body to be ready so fonts/images have loaded
+		chromedp.WaitReady("body", chromedp.ByQuery),
 
-		// 🔹 CDP Command: PrintToPDF
+		// CDP command: PrintToPDF
 		chromedp.ActionFunc(func(ctx context.Context) error {
-			var err error
 			// page.PrintToPDF() is the official Chrome DevTools Protocol command
+			var err error
 			pdfBytes, _, err = page.PrintToPDF().
-				WithPrintBackground(true). // ✅ Renders CSS watermarks/backgrounds
+				WithPrintBackground(true). // Renders CSS watermarks/backgrounds
 				WithPaperWidth(8.27).      // A4 width in inches
 				WithPaperHeight(11.69).    // A4 height in inches
-				WithMarginTop(0.4).        // 0.4 inch top margin
-				WithMarginBottom(0.4).     // 0.4 inch bottom margin
+				WithMarginTop(0.4).        // 0.4 inch margins
+				WithMarginBottom(0.4).
 				WithMarginLeft(0.4).
 				WithMarginRight(0.4).
 				Do(ctx)
 			return err
 		}),
 	)
-
 	if err != nil {
 		return nil, fmt.Errorf("chromedp PDF generation failed: %w", err)
 	}

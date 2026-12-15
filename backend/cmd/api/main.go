@@ -12,14 +12,15 @@ import (
 func main() {
 	cfg, err := config.Load()
 	if err != nil {
-		log := logger.New(cfg.LogLevel)
-		log.Error("Failed to load configuration", "error", err)
+		// Configuration failed to load; fall back to the default log level.
+		logger.New("").Error("Failed to load configuration", "error", err)
 		os.Exit(1)
 	}
 
+	log := logger.New(cfg.LogLevel)
+
 	pool, err := database.NewPostgresPool(cfg.DB)
 	if err != nil {
-		log := logger.New(cfg.LogLevel)
 		log.Error("Failed to create database pool", "error", err)
 		os.Exit(1)
 	}
