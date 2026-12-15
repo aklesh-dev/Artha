@@ -13,29 +13,30 @@ type ValuationRules struct {
 	DepreciationRules     map[string]any `json:"depreciation,omitempty"` // Future: building age, material, etc.
 }
 
-// CalculateValuation computes FMV and Distress Value
-func CalculateValuation(totalSqFt float64, rules ValuationRules, overrides *dto.CreateLandRequest) (govVal, commVal, fmv, dv float64) {
-	// 1️⃣ Apply case-specific overrides if provided
+// CalculateValuation computes government, commercial, fair-market and distress values.
+// Case-specific overrides in req take precedence over the configured rules; when no
+// override is provided the rule defaults are used.
+func CalculateValuation(totalSqFt float64, rules ValuationRules, req *dto.CreateLandRequest) (govVal, commVal, fmv, dv float64) {
 	govRate := rules.GovernmentRatePerSqFt
-	if overrides.GovernmentRatePerUnit != nil {
-		govRate = *overrides.GovernmentRatePerUnit
-	}
-
 	marketRate := rules.MarketRatePerSqFt
-	if overrides.MarketRatePerUnit != nil {
-		marketRate = *overrides.MarketRatePerUnit
-	}
-
 	distressPct := rules.DistressPercentage
-	if overrides.DistressPercentage != nil {
-		distressPct = *overrides.DistressPercentage
+
+	if req != nil {
+		if req.GovernmentRatePerUnit != nil {
+			govRate = *req.GovernmentRatePerUnit
+		}
+		if req.MarketRatePerUnit != nil {
+			marketRate = *req.MarketRatePerUnit
+		}
+		if req.DistressPercentage != nil {
+			distressPct = *req.DistressPercentage
+		}
 	}
 
-	// 2️⃣ Calculate valuations
 	govVal = totalSqFt * govRate
 	commVal = totalSqFt * marketRate
 	fmv = (govVal + commVal) / 2.0
 	dv = fmv * (distressPct / 100.0)
 
-	return
+	return govVal, commVal, fmv, dv
 }

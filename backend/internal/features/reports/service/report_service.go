@@ -1,4 +1,3 @@
-// internal/features/reports/service/report_service.go
 package service
 
 import (
@@ -15,7 +14,7 @@ import (
 type ReportService struct {
 	repo     domain.ReportRepository
 	renderer *PDFRenderer
-	cldSvc   *cloudinary.Service // ✅ Shared service (not DocumentService!)
+	cldSvc   *cloudinary.Service // shared Cloudinary adapter
 }
 
 // NewReportService creates a new instance
@@ -86,7 +85,7 @@ func (s *ReportService) GenerateReport(ctx context.Context, caseID, templateName
 
 // fetchReportData aggregates case + land + documents (simplified for MVP)
 func (s *ReportService) fetchReportData(ctx context.Context, caseID string) (*domain.ReportData, error) {
-	// 🔹 In production: call cases/land/documents repositories
+	// TODO: In production, aggregate data from the cases/land/documents repositories.
 	// For now: return mock data (replace with real DB queries)
 	distressPct := 80.0                         // Or fetch from rules/config
 	fmvFormatted := formatCurrency(23510250.00) // Helper function

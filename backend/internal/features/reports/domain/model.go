@@ -64,13 +64,13 @@ type ReportData struct {
 	ValidityPeriod  string // "Valid for 6 months from date of issue"
 	NRBDisclaimer   string
 
-	// 🔹 Pre-calculated values for template use
+	// Pre-calculated values for template use
 	DistressPercentage float64 // e.g., 80.0
 	FMVFormatted       string  // e.g., "23,510,250.00"
 	DVFormatted        string  // e.g., "18,808,200.00"
 }
 
-// Add this interface to domain/model.go
+// ReportRepository defines the contract for report data access.
 type ReportRepository interface {
 	Create(ctx context.Context, report *Report) error
 	GetByCaseID(ctx context.Context, caseID string) (*Report, error)

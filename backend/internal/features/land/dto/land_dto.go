@@ -24,3 +24,24 @@ type CalculateValuationResponse struct {
 	DistressValue       float64 `json:"distress_value"`
 	Breakdown           string  `json:"breakdown"` // Human-readable : "2 Bigha 3 Katha 12.5 Dhur = 10,935.00 sq. ft."
 }
+
+// NewValuationResponse maps a persisted LandAssessment to its API response,
+// safely flattening optional valuation pointers.
+func NewValuationResponse(a *domain.LandAssessment, breakdown string) CalculateValuationResponse {
+	return CalculateValuationResponse{
+		TotalSqFt:           a.TotalSqFt,
+		ConversionFactor:    a.ConversionFactor,
+		GovernmentValuation: deref(a.GovernmentValuation),
+		CommercialValuation: deref(a.CommercialValuation),
+		FairMarketValue:     deref(a.FairMarketValue),
+		DistressValue:       deref(a.DistressValue),
+		Breakdown:           breakdown,
+	}
+}
+
+func deref(v *float64) float64 {
+	if v == nil {
+		return 0
+	}
+	return *v
+}

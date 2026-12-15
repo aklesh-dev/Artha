@@ -43,19 +43,6 @@ func Load() (*Config, error) {
 		ginMode = gin.ReleaseMode
 	}
 
-	maxConns := int32(25) // sensible default
-	if maxStr := os.Getenv("DB_MAX_CONNS"); maxStr != "" {
-		if max, err := strconv.ParseInt(maxStr, 10, 32); err == nil && max > 0 {
-			maxConns = int32(max)
-		}
-	}
-	minConns := int32(5) // sensible default
-	if minStr := os.Getenv("DB_MIN_CONNS"); minStr != "" {
-		if min, err := strconv.ParseInt(minStr, 10, 32); err == nil && min > 0 {
-			minConns = int32(min)
-		}
-	}
-
 	return &Config{
 		AppEnv:   appEnv,
 		GinMode:  ginMode,
@@ -64,8 +51,8 @@ func Load() (*Config, error) {
 
 		DB: DBConfig{
 			DatabaseURL: os.Getenv("DBURL"),
-			MaxConns:    maxConns,
-			MinConns:    minConns,
+			MaxConns:    getEnvInt32("DB_MAX_CONNS", 25),
+			MinConns:    getEnvInt32("DB_MIN_CONNS", 5),
 		},
 
 		Cloudinary: CloudinaryConfig{
@@ -75,12 +62,22 @@ func Load() (*Config, error) {
 			UploadPreset: getEnv("CLOUDINARY_UPLOAD_PRESET", ""),
 		},
 	}, nil
-
 }
 
 func getEnv(key, fallback string) string {
 	if value := os.Getenv(key); value != "" {
 		return value
+	}
+	return fallback
+}
+
+// getEnvInt32 reads a positive int32 environment variable, falling back to
+// the provided default when unset, unparseable, or non-positive.
+func getEnvInt32(key string, fallback int32) int32 {
+	if raw := os.Getenv(key); raw != "" {
+		if v, err := strconv.ParseInt(raw, 10, 32); err == nil && v > 0 {
+			return int32(v)
+		}
 	}
 	return fallback
 }

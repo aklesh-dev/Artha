@@ -34,10 +34,9 @@ func setupRouter(cfg *config.Config, db *pgxpool.Pool) *gin.Engine {
 	validator.Init()
 	gin.SetMode(cfg.GinMode)
 
-	// 🔹 Initialize shared Cloudinary service ONCE
+	// Initialize the shared Cloudinary service once for all features.
 	cldSvc, err := cloudinary.NewService(cfg.Cloudinary)
 	if err != nil {
-		// In production: use proper logger
 		panic(fmt.Sprintf("Failed to initialize Cloudinary: %v", err))
 	}
 
@@ -48,35 +47,37 @@ func setupRouter(cfg *config.Config, db *pgxpool.Pool) *gin.Engine {
 	}
 	router.SetTrustedProxies([]string{"127.0.0.1", "::1"})
 
-	// 🔹 Dependency Injection (Feature Wiring)
+	// Dependency injection (feature wiring)
 	caseRepo := casesRepository.NewPgxCaseRepo(db)
 	caseSvc := casesService.NewCaseService(caseRepo)
 	caseHdl := casesHandler.NewCaseHandler(caseSvc)
 
 	docRepo := docsRepository.NewPgxDocRepo(db)
-	docSvc := docsService.NewDocumentService(docRepo, cldSvc) // ✅ Pass shared Cloudinary service
+	docSvc := docsService.NewDocumentService(docRepo, cldSvc)
 	docHdl := docsHandler.NewDocumentHandler(docSvc)
 
-	// 🔹 Land Feature Wiring
+	// Land feature
 	landRepo := landRepo.NewPgxLandRepo(db)
 	landSvc := landSvc.NewLandService(landRepo, landSvc.DefaultConfig(), landSvc.ValuationRules{
 		Version:               "v1.0",
 		GovernmentRatePerSqFt: 1500.0, // Example: NRB rate per sq. ft.
-		MarketRatePerSqFt:     2800.0, // Example: Local market rate
+		MarketRatePerSqFt:     2800.0, // Example: local market rate
 		DistressPercentage:    80.0,
 	})
 	landHdl := landHandler.NewLandHandler(landSvc)
 
-	absTempDir, _ := filepath.Abs("./tmp/reports")
-
-	// 🔹 Reports Feature Wiring
+	// Reports feature
 	templateCache := reportsSvc.NewTemplateCache("./templates/reports")
+	absTempDir, err := filepath.Abs("./tmp/reports")
+	if err != nil {
+		panic(fmt.Sprintf("Failed to resolve report temp directory: %v", err))
+	}
 	renderer := reportsSvc.NewPDFRenderer(templateCache, absTempDir)
 	reportRepo := reportsRepo.NewPgxReportRepo(db)
-	reportSvc := reportsSvc.NewReportService(reportRepo, renderer, cldSvc) // ✅ cldSvc from pkg/cloudinary
+	reportSvc := reportsSvc.NewReportService(reportRepo, renderer, cldSvc)
 	reportHdl := reportsHandler.NewReportHandler(reportSvc)
 
-	// 🔹 Route Definitions
+	// Route definitions
 	router.GET("/health/ready", func(c *gin.Context) {
 		if err := db.Ping(c.Request.Context()); err != nil {
 			c.JSON(http.StatusServiceUnavailable, gin.H{"status": "unhealthy"})
@@ -101,7 +102,6 @@ func setupRouter(cfg *config.Config, db *pgxpool.Pool) *gin.Engine {
 		reports := v1.Group("/cases/:id/reports")
 		reports.POST("/generate", reportHdl.Generate)
 		reports.GET("/:report_id/download", reportHdl.Download)
-
 	}
 
 	return router

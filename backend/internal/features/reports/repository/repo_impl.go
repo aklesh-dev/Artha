@@ -19,7 +19,7 @@ func NewPgxReportRepo(pool *pgxpool.Pool) domain.ReportRepository {
 
 // Create inserts a new report record
 func (r *pgxReportRepo) Create(ctx context.Context, report *domain.Report) error {
-	query := `
+	const query = `
 		INSERT INTO reports (
 			id, case_id, template_name, template_version, status, 
 			created_at, updated_at
@@ -37,7 +37,7 @@ func (r *pgxReportRepo) Create(ctx context.Context, report *domain.Report) error
 
 // GetByCaseID fetches the latest report for a case
 func (r *pgxReportRepo) GetByCaseID(ctx context.Context, caseID string) (*domain.Report, error) {
-	query := `
+	const query = `
 		SELECT id, case_id, template_name, template_version, 
 		       cloudinary_public_id, pdf_secure_url, pdf_bytes,
 		       generated_by, generated_at, status, error_message,
@@ -64,7 +64,7 @@ func (r *pgxReportRepo) GetByCaseID(ctx context.Context, caseID string) (*domain
 
 // UpdateStatus modifies status + optional error message
 func (r *pgxReportRepo) UpdateStatus(ctx context.Context, id string, status domain.ReportStatus, errorMsg *string) error {
-	query := `
+	const query = `
 		UPDATE reports 
 		SET status = $1, error_message = $2, updated_at = NOW() 
 		WHERE id = $3
@@ -75,7 +75,7 @@ func (r *pgxReportRepo) UpdateStatus(ctx context.Context, id string, status doma
 
 // UpdateWithPDF updates report after successful PDF generation
 func (r *pgxReportRepo) UpdateWithPDF(ctx context.Context, id, publicID, secureURL string, bytes int64, generatedBy *string) error {
-	query := `
+	const query = `
 		UPDATE reports 
 		SET cloudinary_public_id = $1, pdf_secure_url = $2, pdf_bytes = $3,
 		    generated_by = $4, generated_at = NOW(), status = $5, updated_at = NOW()
